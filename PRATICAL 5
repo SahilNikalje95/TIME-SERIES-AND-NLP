@@ -1,0 +1,72 @@
+import nltk
+import re
+# Download the required NLTK resources
+nltk.download("punkt")
+nltk.download("averaged_perceptron_tagger_eng")
+nltk.download("punkt_tab")
+# STEP 1: TEXT PREPROCESSING AND TOKENIZATION
+def preprocess_text(text):
+    """
+    Convert text to lowercase, remove punctuation,
+    and tokenize the text into individual words.
+    """
+    text = text.lower()
+    text = re.sub(r"[^\w\s]", "", text)
+    tokens = nltk.word_tokenize(text)
+    return tokens
+# STEP 2: POS TAGGING
+def perform_pos_tagging(tokens):
+    """
+    Assign a Part of Speech tag to each token.
+    """
+    tagged_tokens = nltk.pos_tag(tokens)
+    return tagged_tokens
+# STEP 3: SAMPLE INPUT
+text = "The young student is studying data science carefully."
+print("Original Text:")
+print(text)
+
+
+# STEP 4: PREPROCESS THE TEXT
+tokens = preprocess_text(text)
+print("\nTokenized Text:")
+print(tokens)
+
+
+# STEP 5: PERFORM POS TAGGING
+tagged_tokens = perform_pos_tagging(tokens)
+print("\nPOS Tagged Tokens:")
+for word, tag in tagged_tokens:
+    print(f"{word:15} -> {tag}")
+
+
+# STEP 6: DISPLAY TAG MEANINGS
+# Display POS tag meanings using a dictionary
+tag_meanings = {
+    'DT': 'Determiner',
+    'JJ': 'Adjective',
+    'NN': 'Noun, singular',
+    'NNS': 'Noun, plural',
+    'VB': 'Verb, base form',
+    'VBD': 'Verb, past tense',
+    'VBG': 'Verb, gerund or present participle',
+    'VBN': 'Verb, past participle',
+    'VBP': 'Verb, non-third-person singular present',
+    'VBZ': 'Verb, third-person singular present',
+    'RB': 'Adverb',
+    'RBR': 'Adverb, comparative',
+    'RBS': 'Adverb, superlative',
+    'IN': 'Preposition or subordinating conjunction',
+    'PRP': 'Personal pronoun',
+    'PRP$': 'Possessive pronoun',
+    'CC': 'Coordinating conjunction',
+    'CD': 'Cardinal number',
+    'MD': 'Modal verb',
+    'TO': 'The word "to"',
+    'RP': 'Particle'
+}
+print("\nPOS Tag Meanings:")
+for word, tag in tagged_tokens:
+    meaning = tag_meanings.get(tag, 'Other grammatical category')
+    print(f"{word:15} -> {tag:5} -> {meaning}")
+
