@@ -1,0 +1,154 @@
+import re
+import pandas as pd
+import nltk
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, precision_score, recall_score
+# STEP 1: DOWNLOAD NLTK RESOURCES
+nltk.download("punkt")
+nltk.download("punkt_tab")
+nltk.download("stopwords")
+# STEP 2: DOWNLOAD THE AMAZON REVIEW DATASET
+# Working dataset URL
+url = (
+    "https://huggingface.co/datasets/"
+    "IsaacDev/sentiment-labelled-sentences/"
+    "resolve/main/amazon_cells_labelled.txt"
+)
+# Load the tab-separated dataset
+df = pd.read_csv(
+    url,
+    sep="\t",
+    header=None,
+    names=["Review", "Label"]
+)
+# Convert numeric labels to sentiment names
+df["Sentiment"] = df["Label"].map({
+    1: "Positive",
+    0: "Negative"
+})
+# Keep the required columns
+df = df[["Review", "Sentiment"]]
+# Save the dataset locally
+df.to_csv("reviews.csv", index=False, encoding="utf-8")
+print("Dataset loaded successfully!")
+print("Total reviews:", len(df))
+print("\nSentiment distribution:")
+print(df["Sentiment"].value_counts())
+print("\nDataset preview:")
+print(df.head())
+
+
+
+# STEP 3: TEXT PREPROCESSING
+# Lowercase, remove special characters and numbers,
+# tokenize words, and remove stop words.
+stop_words = set(stopwords.words("english"))
+# Preserve negation words because they affect sentiment.
+stop_words = stop_words - {"no", "not", "nor"}
+def preprocess_text(text):
+    # Convert all characters to lowercase.
+    text = text.lower()
+    # Remove numbers and special characters.
+    text = re.sub(r"[^a-z\s]", " ", text)
+    # Tokenize the text into individual words.
+    tokens = word_tokenize(text)
+    # Remove stop words and empty tokens.
+    tokens = [
+        word for word in tokens
+        if word not in stop_words and word.strip()
+    ]
+    # Return the processed text as a string.
+    return " ".join(tokens)
+# Apply preprocessing to every review.
+df["Cleaned_Review"] = df["Review"].apply(preprocess_text)
+print("\nPreprocessed review examples:")
+print(df[["Review", "Cleaned_Review"]].head())
+
+
+
+
+# STEP 4: SPLIT DATA INTO TRAINING AND TESTING SETS
+# Use 80% for training and 20% for testing.
+X = df["Cleaned_Review"]
+y = df["Sentiment"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.20,
+    random_state=42,
+    stratify=y
+)
+print("\nTraining reviews:", len(X_train))
+print("Testing reviews:", len(X_test))
+
+
+# STEP 5: CONVERT TEXT INTO NUMERICAL FEATURES
+# TF-IDF represents words according to their
+# importance in the collection of reviews.
+vectorizer = TfidfVectorizer()
+X_train_tfidf = vectorizer.fit_transform(X_train)
+X_test_tfidf = vectorizer.transform(X_test)
+# STEP 6: TRAIN THE LOGISTIC REGRESSION MODEL
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train_tfidf, y_train)
+print("\nSentiment model trained successfully!")
+
+
+
+# STEP 7: EVALUATE MODEL PERFORMANCE
+# Calculate accuracy, precision, and recall.
+# Positive sentiment is the positive class.
+y_pred = model.predict(X_test_tfidf)
+accuracy = accuracy_score(y_test, y_pred)
+precision = precision_score(
+    y_test,
+    y_pred,
+    pos_label="Positive",
+    zero_division=0
+)
+recall = recall_score(
+    y_test,
+    y_pred,
+    pos_label="Positive",
+    zero_division=0
+)
+print("\n========== MODEL EVALUATION ==========")
+print(f"Accuracy : {accuracy * 100:.2f}%")
+print(f"Precision: {precision * 100:.2f}%")
+print(f"Recall   : {recall * 100:.2f}%")
+
+
+
+# STEP 8: PREDICT SENTIMENT FOR FIVE NEW REVIEWS
+new_reviews = [
+    "This product is excellent and works perfectly.",
+    "The product is terrible and stopped working.",
+    "I am very happy with this purchase.",
+    "The quality is poor and I regret buying it.",
+    "The phone looks good and the battery is amazing."
+]
+# Apply the same preprocessing and TF-IDF transformation.
+cleaned_new_reviews = [
+    preprocess_text(review) for review in new_reviews
+]
+new_reviews_tfidf = vectorizer.transform(cleaned_new_reviews)
+# Predict sentiment for each new review.
+predictions = model.predict(new_reviews_tfidf)
+print("\n========== SENTIMENT PREDICTIONS ==========")
+for review, sentiment in zip(new_reviews, predictions):
+    print(f"\nReview: {review}")
+    print(f"Predicted Sentiment: {sentiment}")
+# --------------------------------------------------
+# IMPORTANCE OF SENTIMENT ANALYSIS IN NLP:
+# Sentiment analysis identifies opinions and emotions
+# expressed in text and classifies them as positive
+# or negative. Businesses use it to understand customer
+# satisfaction and evaluate product reviews. It helps
+# identify common complaints and improve products and
+# services. It is also useful for analysing social media
+# feedback and monitoring public opinion.
+# --------------------------------------------------
