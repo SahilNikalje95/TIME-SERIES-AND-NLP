@@ -1,1 +1,97 @@
-
+import re
+from collections import Counter, defaultdict
+# PART 1: TEXT PREPROCESSING
+def preprocess_text(text):
+    """
+    Convert text to lowercase, remove punctuation,
+    and tokenize into individual words.
+    """
+    text = text.lower()
+    text = re.sub(r"[^a-z0-9\s]", "", text)
+    tokens = text.split()
+    return tokens
+# PART 2: UNIGRAM MODEL
+class UnigramModel:
+    def __init__(self):
+        self.word_frequencies = Counter()
+    def fit(self, corpus):
+        """
+        Count the frequency of individual words
+        in the complete text corpus.
+        """
+        for text in corpus:
+            tokens = preprocess_text(text)
+            self.word_frequencies.update(tokens)
+    def predict(self, top_n=3):
+        """
+        Return the most frequent words.
+        """
+        return self.word_frequencies.most_common(top_n)
+# PART 3: BIGRAM (N-GRAM, N=2) MODEL
+class NgramModel:
+    def __init__(self, n=2):
+        if n < 2:
+            raise ValueError("N must be at least 2.")
+        self.n = n
+        self.ngram_frequencies = Counter()
+        self.context_counts = defaultdict(Counter)
+    def fit(self, corpus):
+        """
+        Generate n-grams and count their frequencies.
+        Print generated n-grams for debugging.
+        """
+        self.ngram_frequencies.clear()
+        self.context_counts.clear()
+        for text in corpus:
+            tokens = preprocess_text(text)
+            print("\nTraining text:", text)
+            print("Tokens:", tokens)
+            # Generate n-grams
+            ngrams = [
+                tuple(tokens[i:i + self.n])
+                for i in range(len(tokens) - self.n + 1)
+            ]
+            # Debugging statement
+            print("Generated n-grams:")
+            for gram in ngrams:
+                print(gram)
+            # Count each n-gram
+            for gram in ngrams:
+                self.ngram_frequencies[gram] += 1
+                # For bigrams, context is the first word
+                context = gram[:-1]
+                next_word = gram[-1]
+                self.context_counts[context][next_word] += 1
+    def predict_next(self, phrase, top_n=3):
+        """
+        Predict the next word using the last n-1
+        words of the input phrase.
+        """
+        tokens = preprocess_text(phrase)
+        if len(tokens) < self.n - 1:
+            return []
+        context = tuple(tokens[-(self.n - 1):])
+        candidates = self.context_counts.get(context, Counter())
+        return candidates.most_common(top_n)
+# PART 4: SAMPLE CORPUS
+corpus = [
+    "I love data science",
+    "I love machine learning",
+    "I love data analysis",
+    "Data science is interesting",
+    "Machine learning is useful",
+    "I love data science",
+    "Data science is powerful"
+]
+# PART 5: TEST UNIGRAM MODEL
+print("=" * 50)
+print("UNIGRAM MODEL")
+print("=" * 50)
+unigram = UnigramModel()
+unigram.fit(corpus)
+print("\nWord Frequencies:")
+for word, count in unigram.word_frequencies.most_common():
+    print(f"{word}: {count}")
+print("\nTop 3 Most Common Words:")
+for word, count in unigram.predict(top_n=3):
+    print(f"{word}: {count}")
