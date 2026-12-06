@@ -1,0 +1,54 @@
+from flair.models import SequenceTagger
+from flair.data import Sentence
+
+# I am Abhinav I live in Goa
+# Abhinav = Person, Goa Place/Location
+
+def get_user_input():
+    # Step 2: Text Input
+    user_input = input("Please enter a text: ")
+    return user_input
+
+def named_entity_recognition(text):
+    # Step 3: NER Implementation
+    # Load the pre-trained NER model
+    tagger = SequenceTagger.load("ner")
+
+    # Create a Sentence object
+    sentence = Sentence(text)
+
+    # Predict entities
+    tagger.predict(sentence)
+
+    return sentence
+
+def print_named_entities(sentence):
+    # Step 4: User-Friendly Output
+    print("\nNamed Entities:")
+    for entity in sentence.get_spans('ner'):
+        print(f"- {entity.text} ({entity.tag})")
+
+# Main execution
+if __name__ == "__main__":
+    text = get_user_input()  # Get text input from user
+    sentence = named_entity_recognition(text)  # Perform NER
+    print_named_entities(sentence)  # Print results
+#Barack Obama was the 44th President of the United States.
+#The Eiffel Tower is one of the most famous landmarks in Paris, France.
+#Apple Inc. announced a new product launch in San Francisco.
+
+# ORG ORGANISATION
+# LOC LOCATION
+
+
+#Paragraph -
+Ratan Tata met Sundar Pichai at Google’s headquarters in Mountain View, California, to discuss innovation and technology.
+Later, Satya Nadella traveled from Microsoft’s office in Redmond, Washington, to New Delhi, India.
+At the event, Narendra Modi spoke with Mukesh Ambani and Nita Ambani about India’s economic development.
+Representatives from the United Nations, World Bank, and Tata Consultancy Services also attended the meeting.
+The group discussed future projects involving Mumbai, Bengaluru, Singapore, London, and the European Union.
+
+#Output should be -
+Locations - India, New Delhi, London, Singapore, ...,
+Persons - Sundar Pichai, Mukesh Ambani, Narendra Modi, ...,
+Organisations - Google, Microsoft, ....,
