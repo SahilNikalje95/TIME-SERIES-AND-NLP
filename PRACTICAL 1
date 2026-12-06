@@ -1,3 +1,5 @@
+only needed dataset for one only  rest are not needed
+
 !pip install nltk
 !python3 -m nltk.downloader punkt punkt_tab stopwords
 
