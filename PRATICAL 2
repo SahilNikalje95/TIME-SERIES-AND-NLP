@@ -1,0 +1,120 @@
+!py -m pip install nltk pandas notebook
+!py -m nltk.downloader punkt punkt_tab stopwords
+
+
+import re
+import string
+import nltk
+import pandas as pd
+from nltk.tokenize import word_tokenize
+from nltk.corpus import stopwords
+from nltk.stem import PorterStemmer, LancasterStemmer, SnowballStemmer
+
+
+# STEP 1: DOWNLOAD REQUIRED NLTK RESOURCES
+nltk.download("punkt")
+nltk.download("punkt_tab")
+nltk.download("stopwords")
+
+
+# STEP 2: CREATE A SAMPLE TEXT MESSAGE DATASET
+data = {
+    "Message": [
+         "The students are studying their lessons carefully.",
+         "I am enjoying the beautiful gardens and flowers.",
+         "The movie was amazing and the actors performed brilliantly.",
+         "Running and playing games are enjoyable activities.",
+         "The products were delivered quickly and safely.",
+         "Customers are complaining about the poor services.",
+         "The children are happily playing in the gardens.",
+         "Technology improves communication between people.",
+         "The workers were working hard to complete the projects.",
+         "I really liked the products and their quality."
+    ]
+}
+
+
+# Save the original dataset.
+df.to_csv("sample_messages_pract_2.csv", index=False)
+print("Original Dataset:")
+print(df)
+
+
+# STEP 3: INITIALIZE STOP WORDS AND STEMMERS
+stop_words = set(stopwords.words("english"))
+porter = PorterStemmer()
+lancaster = LancasterStemmer()
+snowball = SnowballStemmer("english")
+
+
+
+# STEP 4: DEFINE THE PREPROCESSING FUNCTION
+def preprocess_text(text, stemmer):
+    """
+    Normalize text, tokenize it, remove stop words,
+    and apply the selected stemming algorithm.
+    """
+    
+    # Convert text to lowercase.
+    text = text.lower()
+    # Remove punctuation and other non-alphanumeric characters.
+    text = re.sub(r"[^a-z0-9\s]", " ", text)
+    # Tokenize the cleaned text.
+    tokens = word_tokenize(text)
+    # Remove stop words and empty tokens.
+    filtered_tokens = [
+        word for word in tokens
+        if word not in stop_words and word.strip()
+    ]
+    # Apply the selected stemming algorithm.
+    stemmed_words = [
+        stemmer.stem(word) for word in filtered_tokens
+    ]
+    # Combine the processed tokens into a string.
+    return " ".join(stemmed_words)
+
+
+
+# STEP 5: APPLY THE PREPROCESSING PIPELINE
+# USING THREE DIFFERENT STEMMERS
+df["Porter_Stemmed"] = df["Message"].apply(
+    lambda text: preprocess_text(text, porter)
+)
+df["Lancaster_Stemmed"] = df["Message"].apply(
+    lambda text: preprocess_text(text, lancaster)
+)
+df["Snowball_Stemmed"] = df["Message"].apply(
+    lambda text: preprocess_text(text, snowball)
+)
+
+
+
+# STEP 6: DISPLAY THE PROCESSED DATASET
+print("\nProcessed Dataset:")
+print(df.to_string(index=False))
+
+
+# STEP 7: SAVE THE RESULTS TO A NEW CSV FILE
+df.to_csv("processed_messages_pract_2.csv", index=False)
+print("\nProcessing completed successfully!")
+print("Original dataset saved as: sample_messages_pract_2.csv")
+print("Processed dataset saved as: processed_messages_pract_2.csv")
+
+
+
+# STEP 8: COMPARE STEMMING TECHNIQUES
+sample_words = [
+    "studying", "playing", "beautiful",
+    "connected", "happiness", "running"
+]
+print("\nStemming Comparison:")
+print(f"{'Word':15}{'Porter':15}{'Lancaster':15}{'Snowball':15}")
+for word in sample_words:
+    print(
+        f"{word:15}"
+        f"{porter.stem(word):15}"
+        f"{lancaster.stem(word):15}"
+        f"{snowball.stem(word):15}"
+    )
+
+df = pd.DataFrame(data)
