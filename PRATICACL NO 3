@@ -1,0 +1,214 @@
+!py -m pip install nltk pandas spacy notebook
+!py -m nltk.downloader stopwords
+
+
+import re
+import pandas as pd
+import nltk
+import spacy
+from nltk.corpus import stopwords
+from nltk.stem import PorterStemmer
+from spacy.lang.en.stop_words import STOP_WORDS
+
+
+# STEP 1: DOWNLOAD REQUIRED NLTK RESOURCES
+nltk.download("stopwords", quiet=True)
+# Load the spaCy English language model
+nlp = spacy.load("en_core_web_sm")
+# Initialize the stemming tool
+stemmer = PorterStemmer()
+# Combine stop-word lists from NLTK and spaCy
+STOP_WORDS_SET = set(stopwords.words("english")) | set(STOP_WORDS)
+# Common prefixes and suffixes for basic affix identification
+PREFIXES = (
+    "un", "re", "dis", "mis", "pre", "over",
+    "under", "non", "anti", "de", "in", "im"
+)
+SUFFIXES = (
+    "ing", "ed", "ly", "ness", "ment", "tion",
+    "sion", "able", "ible", "ful", "less",
+    "ous", "ive", "er", "est", "s", "es"
+)
+
+
+
+# STEP 2: SAMPLE DATASET
+sample_messages = [
+    "The children are playing happily in the gardens!",
+    "She studies different scientific studies every day.",
+    "The doctors were treating patients carefully.",
+    "He is running quickly towards the hospital.",
+    "The medicines helped patients recover from illnesses.",
+    "Workers are working hard to improve healthcare.",
+    "The company developed innovative medical products.",
+    "Healthy people exercise regularly and eat nutritious foods.",
+    "Researchers analyzed the results of several experiments.",
+    "The treatment was effective and affordable."
+]
+
+# Create and save the original dataset
+input_df = pd.DataFrame({
+    "message_id": range(1, len(sample_messages) + 1),
+    "original_text": sample_messages
+})
+input_df.to_csv("input_messages.csv", index=False)
+
+
+# STEP 3: TEXT NORMALIZATION AND TOKENIZATION
+def normalize_and_tokenize(text):
+    """
+    Convert text to lowercase, remove punctuation,
+    and split text into individual word tokens.
+    """
+    text = str(text).lower()
+    # Remove punctuation and digits
+    text = re.sub(r"[^a-z\s]", " ", text)
+    # Tokenization
+    tokens = text.split()
+    return tokens
+
+
+# STEP 4: STOP-WORD REMOVAL
+def remove_stopwords(tokens):
+    """Remove common English stop words."""
+    return [
+        word for word in tokens
+        if word not in STOP_WORDS_SET
+    ]
+
+
+# STEP 5: STEMMING
+def perform_stemming(tokens):
+    """
+    Apply Porter Stemming to reduce words to
+    their stem forms.
+    """
+    return [stemmer.stem(word) for word in tokens]
+
+
+# STEP 6: LEMMATIZATION AND MORPHOLOGICAL ANALYSIS
+def morphological_analysis(tokens):
+    """
+    Use spaCy to obtain lemma/root forms and identify
+    possible prefixes and suffixes.
+    Affix identification is heuristic, not a complete
+    linguistic morphological parser.
+    """
+    if not tokens:
+        return [], [], [], []
+    doc = nlp(" ".join(tokens))
+    lemmas = []
+    roots = []
+    prefixes_found = []
+    suffixes_found = []
+    for token in doc:
+        word = token.text
+        lemma = token.lemma_.lower()
+        # Lemma is used as the root-form approximation
+        lemmas.append(lemma)
+        roots.append(lemma)
+        # Identify a common prefix, if present
+        prefix = next(
+            (p for p in PREFIXES
+             if word.startswith(p) and len(word) > len(p) + 2),
+            ""
+        )
+        # Identify a common suffix, if present
+        suffix = next(
+            (s for s in SUFFIXES
+             if word.endswith(s) and len(word) > len(s) + 2),
+            ""
+        )
+        prefixes_found.append(prefix if prefix else "None")
+        suffixes_found.append(suffix if suffix else "None")
+    return lemmas, roots, prefixes_found, suffixes_found
+
+
+# STEP 7: COMPLETE PRE-PROCESSING PIPELINE
+def preprocess_message(text):
+    """
+    Perform normalization, tokenization, stop-word removal,
+    stemming, lemmatization, and basic affix analysis.
+    """
+    # Normalize and tokenize
+    tokens = normalize_and_tokenize(text)
+    # Remove stop words
+    filtered_tokens = remove_stopwords(tokens)
+    # Perform stemming
+    stemmed_words = perform_stemming(filtered_tokens)
+    # Perform morphological analysis
+    lemmas, roots, prefixes, suffixes = (
+        morphological_analysis(filtered_tokens)
+    )
+    return {
+        "normalized_tokens": " ".join(tokens),
+        "filtered_tokens": " ".join(filtered_tokens),
+        "stemmed_words": " ".join(stemmed_words),
+        "lemmatized_words": " ".join(lemmas),
+        "root_forms": " ".join(roots),
+        "prefixes": " ".join(prefixes),
+        "suffixes": " ".join(suffixes)
+    }
+
+
+# STEP 8: PROCESS THE ENTIRE DATASET
+def preprocess_dataset(dataframe):
+    """Apply the preprocessing pipeline to every message."""
+    results = dataframe["original_text"].apply(
+        preprocess_message
+    )
+    processed_df = pd.concat(
+        [
+            dataframe.reset_index(drop=True),
+            pd.DataFrame(results.tolist())
+        ],
+        axis=1
+    )
+    return processed_df
+
+
+# STEP 9: SAVE PROCESSED DATASET
+processed_df = preprocess_dataset(input_df)
+processed_df.to_csv(
+    "processed_messages.csv",
+    index=False
+)
+
+# Save a report describing the tools and techniques
+report = """
+Morphological Analysis and Text Preprocessing Report
+====================================================
+Tools Used:
+1. NLTK (Natural Language Toolkit):
+   - Used for download resources (e.g. Stopwords).
+   - PorterStemmer used for stemming.
+2. spaCy (en_core_web_sm):
+   - Used for high-quality lemmatization and POS-based root identification.
+
+Techniques Applied:
+1. Lowercase Normalization: Standardizing text casing.
+2. Punctuation & Digit Removal: Clearing non-alphabetic elements.
+3. Stop-word Removal: Removing low-information words using combined lists of NLTK and spaCy.
+4. Stemming: Reducing words to basic grammatical stems using the Porter Stemmer algorithm.
+5. Lemmatization: Reconstructing lemmas (base dictionary forms) via spaCy.
+6. Affix Analysis: Rule-based identification of common English prefixes and suffixes.
+"""
+
+with open(
+    "morphological_analysis_report.txt",
+    "w",
+    encoding="utf-8"
+) as file:
+    file.write(report)
+
+# STEP 10: DISPLAY RESULTS
+print("\nORIGINAL DATASET")
+print(input_df.to_string(index=False))
+print("\nPROCESSED DATASET")
+print(processed_df.to_string(index=False))
+print("\nFiles created successfully:")
+print("1. input_messages.csv")
+print("2. processed_messages.csv")
+print("3. morphological_analysis_report.txt")
+
+
