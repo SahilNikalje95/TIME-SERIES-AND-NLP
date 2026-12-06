@@ -1,0 +1,64 @@
+import nltk
+# Download the required NLTK resources
+nltk.download('punkt')
+nltk.download('punkt_tab')
+nltk.download('averaged_perceptron_tagger_eng')
+# STEP 1: TAKE SENTENCE INPUT FROM THE USER
+text = input("Enter a sentence: ")
+# STEP 2: TOKENIZATION
+# Split the sentence into individual words.
+tokens = nltk.word_tokenize(text)
+print("\nTokenized Text:")
+print(tokens)
+# STEP 3: POS TAGGING
+# Identify the grammatical category of each word.
+tagged_words = nltk.pos_tag(tokens)
+print("\nPOS Tagged Words:")
+print(tagged_words)
+# STEP 4: DEFINE CUSTOM GRAMMAR RULES
+# NP   = Noun Phrase
+# VP   = Verb Phrase
+# AP   = Adjective Phrase
+# AdvP = Adverbial Phrase
+grammar = r"""
+    NP:   {<DT>?<JJ.*>*<NN.*>+}
+    VP:   {<MD>?<VB.*>+}
+    AP:   {<JJ.*>+}
+    AdvP: {<RB.*>+}
+"""
+# STEP 5: PERFORM NLP CHUNKING
+chunk_parser = nltk.RegexpParser(grammar)
+chunk_tree = chunk_parser.parse(tagged_words)
+print("\nChunked Sentence:")
+print(chunk_tree)
+# STEP 6: EXTRACT AND DISPLAY PHRASES
+noun_phrases = []
+verb_phrases = []
+adjective_phrases = []
+adverbial_phrases = []
+for subtree in chunk_tree.subtrees():
+    if subtree.label() == "NP":
+        noun_phrases.append(
+            " ".join(word for word, tag in subtree.leaves())
+         )
+    elif subtree.label() == "VP":
+        verb_phrases.append(
+            " ".join(word for word, tag in subtree.leaves())
+        )
+    elif subtree.label() == "AP":
+        adjective_phrases.append(
+            " ".join(word for word, tag in subtree.leaves())
+        )
+    elif subtree.label() == "AdvP":
+        adverbial_phrases.append(
+            " ".join(word for word, tag in subtree.leaves())
+        )
+print("\nNoun Phrases (NP):", noun_phrases)
+print("Verb Phrases (VP):", verb_phrases)
+print("Adjective Phrases (AP):", adjective_phrases)
+print("Adverbial Phrases (AdvP):", adverbial_phrases)
+# NLP APPLICATIONS OF CHUNKING:
+# Chunking groups words into meaningful phrases.
+# It helps NLP systems identify important information,
+# extract entities, answer questions, and summarize text.
+# It can also help analyze sentence structure.
