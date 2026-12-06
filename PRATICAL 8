@@ -1,54 +1,58 @@
-from flair.models import SequenceTagger
+import nltk
 from flair.data import Sentence
-
-# I am Abhinav I live in Goa
-# Abhinav = Person, Goa Place/Location
-
-def get_user_input():
-    # Step 2: Text Input
-    user_input = input("Please enter a text: ")
-    return user_input
-
-def named_entity_recognition(text):
-    # Step 3: NER Implementation
-    # Load the pre-trained NER model
-    tagger = SequenceTagger.load("ner")
-
-    # Create a Sentence object
+from flair.models import SequenceTagger
+# Download the NLTK tokenizer resources.
+nltk.download("punkt")
+nltk.download("punkt_tab")
+# STEP 1: LOAD THE FLAIR NER MODEL
+# This pretrained model identifies named entities.
+print("Loading Flair NER model...")
+tagger = SequenceTagger.load("ner")
+print("Model loaded successfully!")
+# STEP 2: DEFINE A FUNCTION TO TOKENIZE TEXT
+# The function splits the input text into words.
+def tokenize_text(text):
+    tokens = nltk.word_tokenize(text)
+    return tokens
+# STEP 3: DEFINE A FUNCTION FOR NAMED ENTITY
+# RECOGNITION USING FLAIR
+def identify_entities(text):
+    # Convert the input text into a Flair Sentence.
     sentence = Sentence(text)
-
-    # Predict entities
+    # Predict named entities in the sentence.
     tagger.predict(sentence)
-
-    return sentence
-
-def print_named_entities(sentence):
-    # Step 4: User-Friendly Output
+    # Collect each entity and its entity type.
+    entities = []
+    for entity in sentence.get_spans("ner"):
+        entity_text = entity.text
+        entity_type = entity.tag
+        entities.append((entity_text, entity_type))
+    return entities
+# STEP 4: TAKE INPUT FROM THE USER
+# The user can enter a sentence or paragraph.
+text = input("Enter a sentence or paragraph: ")
+if not text.strip():
+    print("Please enter some text.")
+else:
+    # Tokenize the input text.
+    tokens = tokenize_text(text)
+    print("\nTokenized Words:")
+    print(tokens)
+    # Perform named entity recognition.
+    named_entities = identify_entities(text)
+# STEP 5: DISPLAY NAMED ENTITIES AND THEIR TYPES
     print("\nNamed Entities:")
-    for entity in sentence.get_spans('ner'):
-        print(f"- {entity.text} ({entity.tag})")
-
-# Main execution
-if __name__ == "__main__":
-    text = get_user_input()  # Get text input from user
-    sentence = named_entity_recognition(text)  # Perform NER
-    print_named_entities(sentence)  # Print results
-#Barack Obama was the 44th President of the United States.
-#The Eiffel Tower is one of the most famous landmarks in Paris, France.
-#Apple Inc. announced a new product launch in San Francisco.
-
-# ORG ORGANISATION
-# LOC LOCATION
-
-
-#Paragraph -
-Ratan Tata met Sundar Pichai at Google’s headquarters in Mountain View, California, to discuss innovation and technology.
-Later, Satya Nadella traveled from Microsoft’s office in Redmond, Washington, to New Delhi, India.
-At the event, Narendra Modi spoke with Mukesh Ambani and Nita Ambani about India’s economic development.
-Representatives from the United Nations, World Bank, and Tata Consultancy Services also attended the meeting.
-The group discussed future projects involving Mumbai, Bengaluru, Singapore, London, and the European Union.
-
-#Output should be -
-Locations - India, New Delhi, London, Singapore, ...,
-Persons - Sundar Pichai, Mukesh Ambani, Narendra Modi, ...,
-Organisations - Google, Microsoft, ....,
+    if named_entities:
+        for entity_text, entity_type in named_entities:
+            print(f"- {entity_text} ({entity_type})")
+    else:
+        print("No named entities found.")
+# --------------------------------------------------
+# IMPORTANCE OF NER IN NLP:
+# Named Entity Recognition identifies important entities
+# such as people, organizations, and locations in text.
+# It helps extract structured information from unstructured
+# documents, news articles, and social media posts.
+# NER is useful in information retrieval, question answering,
+# document classification, and knowledge graph construction.
+# --------------------------------------------------
